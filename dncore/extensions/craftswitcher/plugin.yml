@@ -13,7 +13,7 @@ libraries:
   - uvicorn
   - websockets
   - python-multipart
-  - sqlalchemy
+  - sqlalchemy[asyncio]
   - aiosqlite
   - passlib
   - bcrypt

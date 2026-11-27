@@ -28,14 +28,14 @@ class DataFile(FileConfigValues):
             guild = self.guilds.get(guild_id)
         return guild
 
-    def save(self, *, now=False):
+    def save(self, *, now=False, force=False):
         global _schedule_save
 
-        if now:
+        if now or force:
             if _schedule_save and not _schedule_save.done():
                 _schedule_save.cancel()
                 _schedule_save = None
-            super().save()
+            super().save(force=force)
             return
 
         if _schedule_save and not _schedule_save.done():

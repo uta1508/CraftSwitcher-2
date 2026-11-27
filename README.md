@@ -90,7 +90,9 @@ python3 -m dncore
 
 
 ### Discord
-Discord機能を利用しない場合は[無効にする方法](https://github.com/Necnion8/dnCoreV6/wiki/No-Connect-Discord)を参照ください。
+Discordを使わずに起動する場合は、初回起動で生成される `config/config.yml` の `debug.no_connect` を `true` にして再起動します。
+
+同じマシンのVite開発サーバーから使う場合は、再起動前に `plugins/CraftSwitcher/config.yml` を作成または編集し、`api_server.bind_host` を `127.0.0.1` に設定します。ClientのViteプロキシは、既定で `http://127.0.0.1:8080` に接続します。
 
 ### REST API
 REST API は初期設定で [`http://0.0.0.0:8080/docs`](http://localhost:8080/docs) に公開されています。
