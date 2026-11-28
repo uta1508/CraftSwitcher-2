@@ -26,6 +26,7 @@ from .files import FileManager
 from .files.event import *
 from .files.event import WatchdogEvent
 from .jardl import ServerDownloader, ServerBuild
+from .panel import CentralPanel, Daemon
 from .publicapi import UvicornServer, APIHandler, WebSocketClient
 from .publicapi.event import *
 from .publicapi.model import FileInfo, FileTask, ServerStatusInfo
@@ -75,6 +76,8 @@ class CraftSwitcher(EventListener):
         self.api_server = UvicornServer()
         self.api_handler = APIHandler(self)
         self.public_api = None  # type: FastAPI | None
+        self.panel: CentralPanel | None = None
+        self.daemon: Daemon | None = None
         #
         self._initialized = False
         self._directory_changed_servers = set()  # type: set[str]  # 停止後にディレクトリを更新するサーバー
@@ -91,7 +94,7 @@ class CraftSwitcher(EventListener):
         log.info("")
         log.info("  ##*  CraftSwitcher v" + get_version() + "  *##")
         log.info("")
-        if self.config.api_server.enable:
+        if self.config.panel.enabled and self.config.api_server.enable:
             log.info("  - API Bind    : %s:%s", self.config.api_server.bind_host, self.config.api_server.bind_port)
         else:
             log.info("  - API Bind    : DISABLED")
@@ -141,7 +144,12 @@ class CraftSwitcher(EventListener):
         self.print_welcome()
 
         await self.files.start()
-        await self.start_api_server()
+        if self.config.panel.enabled:
+            self.panel = CentralPanel(self.config.panel)
+            await self.start_api_server()
+        else:
+            self.daemon = Daemon(self)
+            self.daemon.start()
         await self.repomo_server.open()
 
         await self._perfmon_broadcast_loop.start()
@@ -236,6 +244,11 @@ class CraftSwitcher(EventListener):
         log.info("Shutdown CraftSwitcher")
 
         await call_event(SwitcherShutdownEvent())
+
+        if self.daemon:
+            await self.daemon.close()
+        if self.panel:
+            await self.panel.close()
 
         try:
             try:
@@ -570,6 +583,8 @@ class CraftSwitcher(EventListener):
                     _log.addHandler(handler)
 
         self.api_handler.set_handlers(api)
+        if self.panel:
+            api.include_router(self.panel.router)
 
         if self.web_root_dir:
             api.mount("/", FallbackStaticFiles(
@@ -1021,6 +1036,8 @@ class CraftSwitcher(EventListener):
     # public api
 
     async def start_api_server(self, *, force=False):
+        if not self.config.panel.enabled:
+            return
         self.public_api = api = self._create_public_api()
         config = self.config.api_server
         if not (config.enable or force):
@@ -1233,6 +1250,8 @@ class CraftSwitcher(EventListener):
 
     @onevent(monitor=True)
     async def _ws_on_server_process_read(self, event: ServerProcessReadEvent):
+        if self.daemon:
+            self.daemon.publish_output(event.server.id, event.data)
         event_data = dict(
             type="event",
             event_type="server_process_read",

@@ -186,6 +186,15 @@ class PublicApiServer(ConfigValues):
     ssl_certfile: str | None = None
 
 
+class PanelConfig(ConfigValues):
+    enabled = True
+    nodes: dict[str, str] = {}
+    client_origin = ""
+    daemon_url = ""
+    daemon_node = ""
+    daemon_token = ""
+
+
 class DiscordActivity(ConfigValues):
     # ステータスを参照するサーバー
     target_server: ServerSelector = ServerSelector("ALL")
@@ -265,6 +274,7 @@ class SwitcherConfig(FileConfigValues):
 
     # APIサーバー
     api_server: PublicApiServer
+    panel: PanelConfig
 
     # Discordボットの設定
     discord: Discord

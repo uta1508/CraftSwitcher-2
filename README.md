@@ -113,3 +113,37 @@ WebSocket クライアントを `http://0.0.0.0:8080/api/ws` に接続するこ�
 >   "data": "say Hello\r\n"
 > }
 > ```
+
+## 複数端末を中央パネルで管理する
+
+SWI2 は既定でパネルとして起動し、従来の Client とローカルサーバー管理が使えます。
+別端末を追加するには、中央と各端末の SWI2 の設定ファイルに `panel` を設定して再起動します。
+
+中央の SWI2 でノード ID とノード専用トークンを設定します。トークンは
+`python -c "import secrets; print(secrets.token_urlsafe(32))"` などでノードごとに生成してください。
+
+```yaml
+panel:
+  enabled: true
+  nodes:
+    node-a: REPLACE_WITH_NODE_A_TOKEN
+```
+
+別端末の SWI2 では同じノード ID とトークンを設定します。
+
+```yaml
+panel:
+  enabled: false
+  daemon_url: wss://panel.example.com/api/panel/daemon
+  daemon_node: node-a
+  daemon_token: REPLACE_WITH_NODE_A_TOKEN
+```
+
+Daemon はローカルの `servers` 設定を使い、中央パネルへ接続します。Daemon 側の HTTP API と
+Client 配信は無効になります。ネットワーク越しの接続には WSS を使います。リバースプロキシを使う場合は
+WebSocket のアップグレードと元の Host を転送してください。`ws://` はループバックでの検証用です。
+
+対応する Client の「サーバー」画面で、ローカルの一覧の下にノードとサーバーが表示されます。
+ノードのサーバーでは起動・停止・再起動とライブコンソールが利用できます。
+Client を中央 SWI2 と別オリジンに置く場合は、中央の `panel.client_origin` に Client のオリジン
+（例 `http://localhost:3039`）を設定してください。
