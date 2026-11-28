@@ -161,7 +161,7 @@ class CraftSwitcher(EventListener):
             except Exception as e:
                 log.exception("Exception in attach server screens", exc_info=e)
 
-        if not await self.database.get_users():
+        if self.config.panel.enabled and not await self.database.get_users():
             log.info("Creating admin user")
             user = await self.add_user("admin", "abc")
             log.info("  login    : admin")
